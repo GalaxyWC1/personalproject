@@ -130,7 +130,7 @@ Material:
     - _SrcBlend: 1
     - _SrcBlendAlpha: 1
     - _Surface: 0
-    - _TessellationAmount: 64
+    - _TessellationAmount: 5
     - _TessellationFadeEnd: 14.1
     - _TessellationFadeStart: 3
     - _WaveHeight: 0.291
