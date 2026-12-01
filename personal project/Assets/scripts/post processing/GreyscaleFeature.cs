@@ -73,6 +73,34 @@ public class GreyscaleFeature : ScriptableRendererFeature
             FindMaterial();
 
             var resourceData = frameData.Get<UniversalResourceData>();
+            var cameraData = frameData.Get<UniversalCameraData>();
+
+            var colorCopyDescriptor = GetCopyPassDescriptor(cameraData.cameraTargetDescriptor);
+            var colorCopy = UniversalRenderer.CreateRenderGraphTexture(renderGraph, colorCopyDescriptor, "_GreyscaleColorCopy", false);
+
+            var settings = VolumeManager.instance.stack.GetComponent<GreyscaleSettings>();
+            material.SetFloat("_Strength", settings.strength.value);
+
+            using (var builder = renderGraph.AddRasterRenderPass<CopyPassData>("Greyscale_CopyColor", out var passData, profilingSampler))
+            {
+                passData.inputTexture = resourceData.activeColorTexture;
+
+                builder.UseTexture(resourceData.activeColorTexture, AccessFlags.Read);
+                builder.SetRenderAttachment(colorCopy, 0, AccessFlags.Write);
+
+                builder.SetRenderFunc(static (CopyPassData data, RasterGraphContext context) => ExecuteCopyPass(context.cmd, data));
+            }
+
+            using(var builder = renderGraph.AddRasterRenderPass<MainPassData>("Greyscale_MainPass", out var passData, profilingSampler))
+            {
+                passData.material = material;
+                passData.inputTexture = colorCopy;
+
+                builder.UseTexture(colorCopy, AccessFlags.Read);
+                builder.SetRenderAttachment(resourceData.activeColorTexture, 0, AccessFlags.Write);
+
+                builder.SetRenderFunc(static (MainPassData data, RasterGraphContext context) => ExecuteMainPass(context.cmd, data));
+            }
         }
     }
 }
